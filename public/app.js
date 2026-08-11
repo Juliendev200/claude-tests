@@ -1,9 +1,12 @@
 const listEl = document.getElementById('todo-list');
 const formEl = document.getElementById('todo-form');
 const inputEl = document.getElementById('todo-input');
+const filterButtons = document.querySelectorAll('#todo-filters button');
+
+let currentFilter = 'all';
 
 async function fetchTodos() {
-  const res = await fetch('/api/todos');
+  const res = await fetch(`/api/todos?filter=${currentFilter}`);
   const todos = await res.json();
   render(todos);
 }
@@ -32,22 +35,22 @@ function render(todos) {
 }
 
 async function addTodoRequest(text) {
-  const res = await fetch('/api/todos', {
+  await fetch('/api/todos', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
   });
-  render(await res.json());
+  fetchTodos();
 }
 
 async function toggleTodo(id) {
-  const res = await fetch(`/api/todos/${id}/toggle`, { method: 'POST' });
-  render(await res.json());
+  await fetch(`/api/todos/${id}/toggle`, { method: 'POST' });
+  fetchTodos();
 }
 
 async function deleteTodo(id) {
-  const res = await fetch(`/api/todos/${id}`, { method: 'DELETE' });
-  render(await res.json());
+  await fetch(`/api/todos/${id}`, { method: 'DELETE' });
+  fetchTodos();
 }
 
 formEl.addEventListener('submit', (event) => {
@@ -57,5 +60,13 @@ formEl.addEventListener('submit', (event) => {
   addTodoRequest(text);
   inputEl.value = '';
 });
+
+for (const button of filterButtons) {
+  button.addEventListener('click', () => {
+    currentFilter = button.dataset.filter;
+    for (const btn of filterButtons) btn.classList.toggle('active', btn === button);
+    fetchTodos();
+  });
+}
 
 fetchTodos();
