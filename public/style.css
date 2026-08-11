@@ -5,3 +5,35 @@ body {
   padding: 0 1rem;
   color: #222;
 }
+
+#todo-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+#todo-input {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
+}
+
+#todo-list {
+  list-style: none;
+  padding: 0;
+}
+
+#todo-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+}
+
+#todo-list li.done span {
+  text-decoration: line-through;
+  color: #888;
+}
+
+#todo-list li span {
+  flex: 1;
+}

@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { addTodo, removeTodo, toggleTodo, listTodos } from './lib/todos.js';
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = join(import.meta.dirname, 'public');
@@ -11,6 +12,60 @@ const CONTENT_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
 };
+
+// État en mémoire : réinitialisé à chaque redémarrage du serveur.
+let todos = [];
+
+function sendJson(res, statusCode, data) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+async function readJsonBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  if (chunks.length === 0) return {};
+  return JSON.parse(Buffer.concat(chunks).toString('utf-8'));
+}
+
+async function handleApi(req, res, url) {
+  // /api/todos
+  if (url.pathname === '/api/todos' && req.method === 'GET') {
+    sendJson(res, 200, listTodos(todos));
+    return true;
+  }
+
+  if (url.pathname === '/api/todos' && req.method === 'POST') {
+    try {
+      const { text } = await readJsonBody(req);
+      todos = addTodo(todos, text ?? '');
+      sendJson(res, 201, listTodos(todos));
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+    return true;
+  }
+
+  // /api/todos/:id and /api/todos/:id/toggle
+  const match = url.pathname.match(/^\/api\/todos\/([^/]+)(\/toggle)?$/);
+  if (match) {
+    const [, id, isToggle] = match;
+
+    if (isToggle && req.method === 'POST') {
+      todos = toggleTodo(todos, id);
+      sendJson(res, 200, listTodos(todos));
+      return true;
+    }
+
+    if (!isToggle && req.method === 'DELETE') {
+      todos = removeTodo(todos, id);
+      sendJson(res, 200, listTodos(todos));
+      return true;
+    }
+  }
+
+  return false;
+}
 
 async function serveStatic(req, res) {
   const path = req.url === '/' ? '/index.html' : req.url;
@@ -34,7 +89,15 @@ async function serveStatic(req, res) {
   }
 }
 
-const server = createServer((req, res) => {
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+
+  if (url.pathname.startsWith('/api/')) {
+    const handled = await handleApi(req, res, url);
+    if (!handled) sendJson(res, 404, { error: 'Not found' });
+    return;
+  }
+
   serveStatic(req, res);
 });
 
