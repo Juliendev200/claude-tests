@@ -17,6 +17,26 @@ body {
   padding: 0.4rem 0.6rem;
 }
 
+#todo-filters {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+#todo-filters button {
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+
+#todo-filters button.active {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+}
+
 #todo-list {
   list-style: none;
   padding: 0;

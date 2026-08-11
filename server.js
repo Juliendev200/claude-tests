@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
-import { addTodo, removeTodo, toggleTodo, listTodos } from './lib/todos.js';
+import { addTodo, removeTodo, toggleTodo, listTodos, filterTodos } from './lib/todos.js';
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = join(import.meta.dirname, 'public');
@@ -29,9 +29,14 @@ async function readJsonBody(req) {
 }
 
 async function handleApi(req, res, url) {
-  // /api/todos
+  // /api/todos?filter=all|active|done
   if (url.pathname === '/api/todos' && req.method === 'GET') {
-    sendJson(res, 200, listTodos(todos));
+    const filter = url.searchParams.get('filter') ?? 'all';
+    try {
+      sendJson(res, 200, filterTodos(listTodos(todos), filter));
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
     return true;
   }
 
